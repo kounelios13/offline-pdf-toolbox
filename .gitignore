@@ -1,0 +1,36 @@
+# Generated test corpus & heavy PDFs
+tools/corpus/out/
+app/android/app/src/androidTest/assets/corpus/
+
+# Dart / Flutter build & tool caches
+**/.dart_tool/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/build/
+*.iml
+.packages
+
+# Android / Gradle / CMake / NDK build outputs & local machine config
+**/.gradle/
+**/.cxx/
+**/local.properties
+# Hydrated third-party sources, headers, and compiled native binaries
+# (populated dynamically by ./scripts/prepare_native_deps.sh)
+app/third_party/
+app/android/app/src/main/cpp/include/
+app/android/app/src/main/jniLibs/**/*.so
+*.apk
+*.aab
+*.jks
+*.keystore
+
+# Rust build artifacts
+**/target/
+
+# Python / OS / IDE
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+.idea/
+.vscode/

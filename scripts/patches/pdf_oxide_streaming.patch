@@ -1,0 +1,49 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -1,7 +1,7 @@
+ [workspace]
+ # ── pdf_manipulator patch: bindgen_runner runs wasm-bindgen + wasm-opt as
+ # workspace-locked library calls, so no external CLI installs can drift ──
+-members = [".", "pdf_oxide_mcp", "pdf_oxide_cli", "pdf_oxide_jni", "bindgen_runner"]
++members = ["."]
+ # ── end pdf_manipulator patch ──
+ exclude = ["js", "fuzz"]
+ 
+@@ -319,7 +319,7 @@
+ 
+ # ── pdf_manipulator patch: local fork with streaming OPC writer; optional so
+ # the `office` feature can drop PDF↔office conversion from trimmed builds ──
+-office_oxide = { path = "../office_oxide", default-features = false, optional = true }
++# office_oxide omitted in offline_pdf_toolbox
+ # ── end pdf_manipulator patch ──
+ x509-tsp = { version = "0.1", optional = true }
+ ureq = { version = "3", default-features = false, features = ["rustls"], optional = true }
+@@ -507,7 +507,7 @@
+ # ── pdf_manipulator patch ── PDF↔office conversion (DOCX/PPTX/XLSX import +
+ # export). Gates office_oxide plus the converters that feed it. Requires
+ # extract: converting a PDF to office extracts its content first.
+-office = ["dep:office_oxide", "extract"]
++office = [ "extract"]
+ 
+ # Text extraction and everything built on it: the extract/search/classify
+ # dispatch entry points and the Adobe CID→Unicode tables (~0.9 MB of const
+--- a/src/document.rs
++++ b/src/document.rs
+@@ -1169,6 +1169,17 @@
+         Ok(doc)
+     }
+ 
++    /// Opens a PDF file using O(1)-memory streaming `Read + Seek` I/O with a
++    /// bounded object cache (`cache_bytes`), avoiding `std::fs::read`.
++    #[cfg(not(target_arch = "wasm32"))]
++    pub fn open_streaming_bounded(
++        path: impl AsRef<Path>,
++        cache_bytes: usize,
++    ) -> Result<Self> {
++        let file = std::fs::File::open(path.as_ref())?;
++        Self::from_external_reader_bounded(Box::new(file), cache_bytes)
++    }
++
+     /// Drops every cached object and the decoded object stream memo and
+     /// frees the cache's memory, keeping its budget. A document read once per object calls this between
+     /// pieces of work so a full cache does not sit beside the work.

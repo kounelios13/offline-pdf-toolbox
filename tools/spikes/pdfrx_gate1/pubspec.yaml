@@ -1,0 +1,12 @@
+name: pdfrx_gate1
+description: Wave-1 isolated PDFium / pdfrx_engine inspection spike.
+publish_to: none
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+
+dependencies:
+  pdfrx_engine: ^0.10.0
+
+dev_dependencies:
+  test: ^1.25.0

@@ -1,0 +1,25 @@
+[package]
+name = "pdf_poc_rust"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "Wave-1 Gate-1 security, zeroize, pdf_oxide JNI compression, and 16 KB ELF alignment POC crate."
+
+[lib]
+name = "pdf_poc_rust"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# Pinned permissive crates; verified via `cargo deny check licenses advisories`.
+zeroize = { version = "1.8", features = ["derive"] }
+jni = { version = "0.21", optional = true }
+pdf_oxide = { path = "../third_party/pdf_oxide", default-features = false, features = ["icc", "legacy-crypto", "rendering", "native-bridge"] }
+
+[features]
+default = []
+android-jni = ["jni"]
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+strip = "debuginfo"

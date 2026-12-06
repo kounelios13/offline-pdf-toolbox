@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Strictly scoped to cacheDir/share_tmp/ for pre-save Open/Share (ADR-004). -->
+    <cache-path
+        name="share_tmp"
+        path="share_tmp/" />
+</paths>

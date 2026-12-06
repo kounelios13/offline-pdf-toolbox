@@ -1,0 +1,36 @@
+# cargo-deny configuration enforcing Spec Section 13 & ADR-006 license/advisory gates.
+[advisories]
+version = 2
+unmaintained = "all"
+yanked = "deny"
+ignore = [
+  # Upstream pdf_oxide unmaintained notices tracked in pdf_oxide/osv-scanner.toml (no CVEs)
+  "RUSTSEC-2026-0192",
+  "RUSTSEC-2026-0543",
+]
+
+[licenses]
+version = 2
+confidence-threshold = 0.8
+allow = [
+  "MIT",
+  "Apache-2.0",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  "Unicode-3.0",
+  "Unicode-DFS-2016",
+  "Zlib",
+  "IJG",
+]
+exceptions = []
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+deny = []
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

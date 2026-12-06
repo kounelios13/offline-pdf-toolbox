@@ -1,0 +1,12 @@
+name: pdf_manipulator_gate1
+description: Wave-1 Gate-1 security & license evaluation spike for pdf_manipulator.
+publish_to: none
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+
+dependencies:
+  pdf_manipulator: ^6.0.9
+
+dev_dependencies:
+  test: ^1.25.0
