@@ -304,6 +304,26 @@ class ThumbnailResultDto {
   int heightPx;
 }
 
+class JobRecoveryMetadataDto {
+  JobRecoveryMetadataDto({
+    required this.jobId,
+    required this.operationType,
+    required this.request,
+    required this.status,
+    required this.createdAtEpochMs,
+    this.interruptedAtEpochMs,
+    required this.requiresReauthOnRestart,
+  });
+
+  String jobId;
+  OperationTypeDto operationType;
+  OperationRequestDto request;
+  JobStatusDto status;
+  int createdAtEpochMs;
+  int? interruptedAtEpochMs;
+  bool requiresReauthOnRestart;
+}
+
 @HostApi()
 abstract class PdfGatekeeperHostApi {
   @async
@@ -342,6 +362,9 @@ abstract class BackgroundJobHostApi {
 
   @async
   void discardStaging(String jobId);
+
+  @async
+  List<JobRecoveryMetadataDto> getRecoveryRecords();
 }
 
 @FlutterApi()

@@ -54,3 +54,28 @@ Load these skills in `.agents/skills/` when performing their specific workflows:
 - `poc-engine-gate` — Running/evaluating Wave-1 PDF engine POC benchmarks and Gate-1 security checks.
 - `android-security-release-gate` — Auditing manifests, 16 KB ELF alignment, R8 builds, metadata scrubbing, and FD/memory leaks.
 - `v1-contract-sync` — Updating `v1.0.0` domain contracts, ADRs, and Spec v1.2 consistently.
+- `multi-reviewer` — Running the layered 8-reviewer audit (`clean-code`, `appsec-general`, and 6 ADR/domain reviewers); see `docs/MULTI_REVIEWER_GUIDE.md`.
+
+## 5. Engineering Lessons & Verified Workflows (Phase 2–3)
+
+### 5.1 Rust JNI & Native Build Rules
+- Whenever JNI signatures change in `app/rust_poc/src/lib.rs` (e.g., `*WithCancel` or `native*CancelToken`), **rebuild all 3 Android ABIs** (`arm64-v8a`, `x86_64`, `armeabi-v7a`) into `app/android/app/src/main/jniLibs` via `cargo ndk -t arm64-v8a -t x86_64 -t armeabi-v7a -P 31 -o ../android/app/src/main/jniLibs build --release --features android-jni --offline` with NDK `28.2.13676358`, and verify exported symbols (`nm -D`) + 16 KB ELF alignment (`readelf -W -l` showing `0x4000` / `0x10000` on `arm64-v8a` and `x86_64`).
+- `DefaultNativeRustBridge` guards against missing `*WithCancel` symbols via `UnsatisfiedLinkError` fallback, but release builds must ship matching `.so` binaries.
+
+### 5.2 Gatekeeper, Security & Metadata Hygiene
+- **Session vs. Operation Gating (`CompositePdfEngine`):** `openSession` must fail closed on `EncryptionScheme.unsupported` and `AuthRole.unknown`, but allow `AuthRole.none` to open an unauthenticated `DocumentSession` so callers can invoke `DocumentSession.authenticate`. `renderThumbnail`, `queryPermissions`, and all mutation ops remain gated.
+- **AuthRole.user + Preserve Source:** Both Dart `PdfSecurityPolicy` and Kotlin `JobExecutionEngine` must fail closed (`ownerPasswordRequired`) for PDF-emitting operations when `AuthRole.user` is paired with `OutputEncryptionPolicy.preserveSource`.
+- **Bounded Streaming Metadata Scrubbing:** Never call `readBytes()` on untrusted PDF image/DCT streams (`PdfBoxProcessor.stripJpegApp1FromStream`). Stream through bounded chunks (`128 MB` ceiling) using `filesDir/job_staging/ephemeral_work` temp files cleaned in `finally`.
+- **Layer Boundaries:** Keep `PDDocument` / `OpenableColumns` out of `PlatformHostBridge`; route PDF decryption through `PdfBoxGatekeeper` and SAF metadata queries through `StorageProvider`. Keep `StorageProvider.isForbiddenStagingArtifact` and `ShareProvider.isForbiddenStagingArtifact` in sync (reject `.job_manifest`, `.purge_on_session_end`, `.staged_inputs`, `.active_attempt`, `.pre_staged`, and `ephemeral_work_*`).
+
+### 5.3 Queue Lifecycle, Cancellation & Attempt Isolation
+- **Single-Active-Slot vs. Winding-Down Attempts:** While a cancelled native task is still running (`!task.isCompleted`), `QueueDrainer` must keep `activeJobId` held and defer `cleanupCancelledJob` to `task.invokeOnCompletion`, invoking `onDeferredSlotFreed()` so queued jobs are re-enqueued via `WorkManager`. On `Service.onTimeout()` (`INTERRUPTED`), `pollNextQueued()` must still allow restarting the job on a fresh `attemptToken` while `windingDownAttemptsByJobId` fences cleanup of the prior attempt.
+- **Cancel-vs-Completion Parity:** Keep Dart `JobQueueValidator.canTransition` and Kotlin `JobQueueRepository.canTransition` aligned (`QUEUED -> FAILED`, `QUEUED -> INTERRUPTED`, `CANCELLING -> COMPLETED`). `markCompleted` / `markFailed` must never overwrite `INTERRUPTED` or terminal states, and `PlatformHostBridge.cancelJob` must never delete staging for `JobStatusDto.COMPLETED`.
+
+### 5.4 Naming, Truncation & Verification Commands
+- `NamingPolicy.sanitizeSegment` and `renderUniqueFilename` must trim whitespace/dots after stripping leading dots, reject underscore-only stems, and budget stem truncation so `stem + _<suffix> + extension` stays `<= 120` chars.
+- **Standard Verification Commands:**
+  - Rust: `cd app/rust_poc && cargo test --offline && cargo deny --offline check licenses`
+  - Flutter: `cd app && dart format lib test && flutter analyze --no-fatal-infos && flutter test` *(note: `--no-fatal-infos` ignores Flutter 3.50+ SDK `material.dart` deprecation `info`s)*
+  - Android unit tests: `cd app/android && ./gradlew testDebugUnitTest`
+  - Release Play gate: `cd app && flutter build appbundle --release && flutter build apk --release`, then `aapt2 dump permissions`, `zipalign -c -P 16 4`, and `readelf -W -l`.

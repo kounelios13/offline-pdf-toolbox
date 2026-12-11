@@ -86,6 +86,20 @@ void main() {
         ),
         isFalse,
       );
+      expect(
+        UriBoundaryValidator.isAllowedInputUri(
+          'content:///foo',
+          ownFileProviderAuthority: authority,
+        ),
+        isFalse,
+      );
+      expect(
+        UriBoundaryValidator.isAllowedInputUri(
+          'content:/foo',
+          ownFileProviderAuthority: authority,
+        ),
+        isFalse,
+      );
     });
   });
 

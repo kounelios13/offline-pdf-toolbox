@@ -15,7 +15,8 @@ PlatformException _createConnectionError(String channelName) {
   );
 }
 
-List<Object?> wrapResponse({Object? result, PlatformException? error, bool empty = false}) {
+List<Object?> wrapResponse(
+    {Object? result, PlatformException? error, bool empty = false}) {
   if (empty) {
     return <Object?>[];
   }
@@ -282,7 +283,8 @@ class OperationCredentialsDto {
   static OperationCredentialsDto decode(Object result) {
     result as List<Object?>;
     return OperationCredentialsDto(
-      passwordsByInputId: (result[0] as Map<Object?, Object?>?)!.cast<String, Uint8List>(),
+      passwordsByInputId:
+          (result[0] as Map<Object?, Object?>?)!.cast<String, Uint8List>(),
     );
   }
 }
@@ -599,7 +601,8 @@ class OperationFailureDto {
       whatHappenedKey: result[1]! as String,
       likelyCauseKey: result[2]! as String,
       correctiveActionKey: result[3]! as String,
-      messageArgs: (result[4] as Map<Object?, Object?>?)!.cast<String, String>(),
+      messageArgs:
+          (result[4] as Map<Object?, Object?>?)!.cast<String, String>(),
       isRetryable: result[5]! as bool,
       requiresReauth: result[6]! as bool,
       sanitizedDiagnostics: result[7]! as String,
@@ -638,6 +641,56 @@ class ThumbnailResultDto {
   }
 }
 
+class JobRecoveryMetadataDto {
+  JobRecoveryMetadataDto({
+    required this.jobId,
+    required this.operationType,
+    required this.request,
+    required this.status,
+    required this.createdAtEpochMs,
+    this.interruptedAtEpochMs,
+    required this.requiresReauthOnRestart,
+  });
+
+  String jobId;
+
+  OperationTypeDto operationType;
+
+  OperationRequestDto request;
+
+  JobStatusDto status;
+
+  int createdAtEpochMs;
+
+  int? interruptedAtEpochMs;
+
+  bool requiresReauthOnRestart;
+
+  Object encode() {
+    return <Object?>[
+      jobId,
+      operationType,
+      request,
+      status,
+      createdAtEpochMs,
+      interruptedAtEpochMs,
+      requiresReauthOnRestart,
+    ];
+  }
+
+  static JobRecoveryMetadataDto decode(Object result) {
+    result as List<Object?>;
+    return JobRecoveryMetadataDto(
+      jobId: result[0]! as String,
+      operationType: result[1]! as OperationTypeDto,
+      request: result[2]! as OperationRequestDto,
+      status: result[3]! as JobStatusDto,
+      createdAtEpochMs: result[4]! as int,
+      interruptedAtEpochMs: result[5] as int?,
+      requiresReauthOnRestart: result[6]! as bool,
+    );
+  }
+}
 
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
@@ -646,62 +699,65 @@ class _PigeonCodec extends StandardMessageCodec {
     if (value is int) {
       buffer.putUint8(4);
       buffer.putInt64(value);
-    }    else if (value is OperationTypeDto) {
+    } else if (value is OperationTypeDto) {
       buffer.putUint8(129);
       writeValue(buffer, value.index);
-    }    else if (value is AuthRoleDto) {
+    } else if (value is AuthRoleDto) {
       buffer.putUint8(130);
       writeValue(buffer, value.index);
-    }    else if (value is EncryptionSchemeDto) {
+    } else if (value is EncryptionSchemeDto) {
       buffer.putUint8(131);
       writeValue(buffer, value.index);
-    }    else if (value is JobStatusDto) {
+    } else if (value is JobStatusDto) {
       buffer.putUint8(132);
       writeValue(buffer, value.index);
-    }    else if (value is ProgressPhaseDto) {
+    } else if (value is ProgressPhaseDto) {
       buffer.putUint8(133);
       writeValue(buffer, value.index);
-    }    else if (value is ProgressUnitDto) {
+    } else if (value is ProgressUnitDto) {
       buffer.putUint8(134);
       writeValue(buffer, value.index);
-    }    else if (value is FailureCategoryDto) {
+    } else if (value is FailureCategoryDto) {
       buffer.putUint8(135);
       writeValue(buffer, value.index);
-    }    else if (value is MetadataPolicyDto) {
+    } else if (value is MetadataPolicyDto) {
       buffer.putUint8(136);
       writeValue(buffer, value.index);
-    }    else if (value is OutputEncryptionPolicyDto) {
+    } else if (value is OutputEncryptionPolicyDto) {
       buffer.putUint8(137);
       writeValue(buffer, value.index);
-    }    else if (value is PdfPermissionFlagsDto) {
+    } else if (value is PdfPermissionFlagsDto) {
       buffer.putUint8(138);
       writeValue(buffer, value.encode());
-    }    else if (value is PdfInspectionResultDto) {
+    } else if (value is PdfInspectionResultDto) {
       buffer.putUint8(139);
       writeValue(buffer, value.encode());
-    }    else if (value is InputSourceDto) {
+    } else if (value is InputSourceDto) {
       buffer.putUint8(140);
       writeValue(buffer, value.encode());
-    }    else if (value is OperationCredentialsDto) {
+    } else if (value is OperationCredentialsDto) {
       buffer.putUint8(141);
       writeValue(buffer, value.encode());
-    }    else if (value is OperationRequestDto) {
+    } else if (value is OperationRequestDto) {
       buffer.putUint8(142);
       writeValue(buffer, value.encode());
-    }    else if (value is ProgressEventDto) {
+    } else if (value is ProgressEventDto) {
       buffer.putUint8(143);
       writeValue(buffer, value.encode());
-    }    else if (value is OutputArtifactDto) {
+    } else if (value is OutputArtifactDto) {
       buffer.putUint8(144);
       writeValue(buffer, value.encode());
-    }    else if (value is OperationResultDto) {
+    } else if (value is OperationResultDto) {
       buffer.putUint8(145);
       writeValue(buffer, value.encode());
-    }    else if (value is OperationFailureDto) {
+    } else if (value is OperationFailureDto) {
       buffer.putUint8(146);
       writeValue(buffer, value.encode());
-    }    else if (value is ThumbnailResultDto) {
+    } else if (value is ThumbnailResultDto) {
       buffer.putUint8(147);
+      writeValue(buffer, value.encode());
+    } else if (value is JobRecoveryMetadataDto) {
+      buffer.putUint8(148);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -711,53 +767,55 @@ class _PigeonCodec extends StandardMessageCodec {
   @override
   Object? readValueOfType(int type, ReadBuffer buffer) {
     switch (type) {
-      case 129: 
+      case 129:
         final int? value = readValue(buffer) as int?;
         return value == null ? null : OperationTypeDto.values[value];
-      case 130: 
+      case 130:
         final int? value = readValue(buffer) as int?;
         return value == null ? null : AuthRoleDto.values[value];
-      case 131: 
+      case 131:
         final int? value = readValue(buffer) as int?;
         return value == null ? null : EncryptionSchemeDto.values[value];
-      case 132: 
+      case 132:
         final int? value = readValue(buffer) as int?;
         return value == null ? null : JobStatusDto.values[value];
-      case 133: 
+      case 133:
         final int? value = readValue(buffer) as int?;
         return value == null ? null : ProgressPhaseDto.values[value];
-      case 134: 
+      case 134:
         final int? value = readValue(buffer) as int?;
         return value == null ? null : ProgressUnitDto.values[value];
-      case 135: 
+      case 135:
         final int? value = readValue(buffer) as int?;
         return value == null ? null : FailureCategoryDto.values[value];
-      case 136: 
+      case 136:
         final int? value = readValue(buffer) as int?;
         return value == null ? null : MetadataPolicyDto.values[value];
-      case 137: 
+      case 137:
         final int? value = readValue(buffer) as int?;
         return value == null ? null : OutputEncryptionPolicyDto.values[value];
-      case 138: 
+      case 138:
         return PdfPermissionFlagsDto.decode(readValue(buffer)!);
-      case 139: 
+      case 139:
         return PdfInspectionResultDto.decode(readValue(buffer)!);
-      case 140: 
+      case 140:
         return InputSourceDto.decode(readValue(buffer)!);
-      case 141: 
+      case 141:
         return OperationCredentialsDto.decode(readValue(buffer)!);
-      case 142: 
+      case 142:
         return OperationRequestDto.decode(readValue(buffer)!);
-      case 143: 
+      case 143:
         return ProgressEventDto.decode(readValue(buffer)!);
-      case 144: 
+      case 144:
         return OutputArtifactDto.decode(readValue(buffer)!);
-      case 145: 
+      case 145:
         return OperationResultDto.decode(readValue(buffer)!);
-      case 146: 
+      case 146:
         return OperationFailureDto.decode(readValue(buffer)!);
-      case 147: 
+      case 147:
         return ThumbnailResultDto.decode(readValue(buffer)!);
+      case 148:
+        return JobRecoveryMetadataDto.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -768,24 +826,29 @@ class PdfGatekeeperHostApi {
   /// Constructor for [PdfGatekeeperHostApi].  The [binaryMessenger] named argument is
   /// available for dependency injection.  If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
-  PdfGatekeeperHostApi({BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''})
+  PdfGatekeeperHostApi(
+      {BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''})
       : pigeonVar_binaryMessenger = binaryMessenger,
-        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+        pigeonVar_messageChannelSuffix =
+            messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
   final BinaryMessenger? pigeonVar_binaryMessenger;
 
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
 
   final String pigeonVar_messageChannelSuffix;
 
-  Future<PdfInspectionResultDto> inspectAndAuthenticate(String contentUri, Uint8List? passwordBytes) async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.offline_pdf_toolbox.PdfGatekeeperHostApi.inspectAndAuthenticate$pigeonVar_messageChannelSuffix';
-    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+  Future<PdfInspectionResultDto> inspectAndAuthenticate(
+      String contentUri, Uint8List? passwordBytes) async {
+    final String pigeonVar_channelName =
+        'dev.flutter.pigeon.offline_pdf_toolbox.PdfGatekeeperHostApi.inspectAndAuthenticate$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel =
+        BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final List<Object?>? pigeonVar_replyList =
-        await pigeonVar_channel.send(<Object?>[contentUri, passwordBytes]) as List<Object?>?;
+    final List<Object?>? pigeonVar_replyList = await pigeonVar_channel
+        .send(<Object?>[contentUri, passwordBytes]) as List<Object?>?;
     if (pigeonVar_replyList == null) {
       throw _createConnectionError(pigeonVar_channelName);
     } else if (pigeonVar_replyList.length > 1) {
@@ -804,15 +867,18 @@ class PdfGatekeeperHostApi {
     }
   }
 
-  Future<String> openSession(String contentUri, Uint8List? passwordBytes) async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.offline_pdf_toolbox.PdfGatekeeperHostApi.openSession$pigeonVar_messageChannelSuffix';
-    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+  Future<String> openSession(
+      String contentUri, Uint8List? passwordBytes) async {
+    final String pigeonVar_channelName =
+        'dev.flutter.pigeon.offline_pdf_toolbox.PdfGatekeeperHostApi.openSession$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel =
+        BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final List<Object?>? pigeonVar_replyList =
-        await pigeonVar_channel.send(<Object?>[contentUri, passwordBytes]) as List<Object?>?;
+    final List<Object?>? pigeonVar_replyList = await pigeonVar_channel
+        .send(<Object?>[contentUri, passwordBytes]) as List<Object?>?;
     if (pigeonVar_replyList == null) {
       throw _createConnectionError(pigeonVar_channelName);
     } else if (pigeonVar_replyList.length > 1) {
@@ -832,8 +898,10 @@ class PdfGatekeeperHostApi {
   }
 
   Future<void> closeSession(String sessionId) async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.offline_pdf_toolbox.PdfGatekeeperHostApi.closeSession$pigeonVar_messageChannelSuffix';
-    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+    final String pigeonVar_channelName =
+        'dev.flutter.pigeon.offline_pdf_toolbox.PdfGatekeeperHostApi.closeSession$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel =
+        BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
@@ -853,15 +921,18 @@ class PdfGatekeeperHostApi {
     }
   }
 
-  Future<ThumbnailResultDto> renderThumbnailToFile(String sessionId, int pageIndex, int maxEdgePx) async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.offline_pdf_toolbox.PdfGatekeeperHostApi.renderThumbnailToFile$pigeonVar_messageChannelSuffix';
-    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+  Future<ThumbnailResultDto> renderThumbnailToFile(
+      String sessionId, int pageIndex, int maxEdgePx) async {
+    final String pigeonVar_channelName =
+        'dev.flutter.pigeon.offline_pdf_toolbox.PdfGatekeeperHostApi.renderThumbnailToFile$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel =
+        BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final List<Object?>? pigeonVar_replyList =
-        await pigeonVar_channel.send(<Object?>[sessionId, pageIndex, maxEdgePx]) as List<Object?>?;
+    final List<Object?>? pigeonVar_replyList = await pigeonVar_channel
+        .send(<Object?>[sessionId, pageIndex, maxEdgePx]) as List<Object?>?;
     if (pigeonVar_replyList == null) {
       throw _createConnectionError(pigeonVar_channelName);
     } else if (pigeonVar_replyList.length > 1) {
@@ -885,24 +956,29 @@ class BackgroundJobHostApi {
   /// Constructor for [BackgroundJobHostApi].  The [binaryMessenger] named argument is
   /// available for dependency injection.  If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
-  BackgroundJobHostApi({BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''})
+  BackgroundJobHostApi(
+      {BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''})
       : pigeonVar_binaryMessenger = binaryMessenger,
-        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+        pigeonVar_messageChannelSuffix =
+            messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
   final BinaryMessenger? pigeonVar_binaryMessenger;
 
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
 
   final String pigeonVar_messageChannelSuffix;
 
-  Future<void> enqueueJob(OperationRequestDto request, OperationCredentialsDto? credentials) async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.offline_pdf_toolbox.BackgroundJobHostApi.enqueueJob$pigeonVar_messageChannelSuffix';
-    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+  Future<void> enqueueJob(
+      OperationRequestDto request, OperationCredentialsDto? credentials) async {
+    final String pigeonVar_channelName =
+        'dev.flutter.pigeon.offline_pdf_toolbox.BackgroundJobHostApi.enqueueJob$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel =
+        BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final List<Object?>? pigeonVar_replyList =
-        await pigeonVar_channel.send(<Object?>[request, credentials]) as List<Object?>?;
+    final List<Object?>? pigeonVar_replyList = await pigeonVar_channel
+        .send(<Object?>[request, credentials]) as List<Object?>?;
     if (pigeonVar_replyList == null) {
       throw _createConnectionError(pigeonVar_channelName);
     } else if (pigeonVar_replyList.length > 1) {
@@ -917,8 +993,10 @@ class BackgroundJobHostApi {
   }
 
   Future<void> cancelJob(String jobId) async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.offline_pdf_toolbox.BackgroundJobHostApi.cancelJob$pigeonVar_messageChannelSuffix';
-    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+    final String pigeonVar_channelName =
+        'dev.flutter.pigeon.offline_pdf_toolbox.BackgroundJobHostApi.cancelJob$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel =
+        BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
@@ -938,15 +1016,18 @@ class BackgroundJobHostApi {
     }
   }
 
-  Future<void> commitStagingToSaf(String jobId, String destinationTreeOrFileUri) async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.offline_pdf_toolbox.BackgroundJobHostApi.commitStagingToSaf$pigeonVar_messageChannelSuffix';
-    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+  Future<void> commitStagingToSaf(
+      String jobId, String destinationTreeOrFileUri) async {
+    final String pigeonVar_channelName =
+        'dev.flutter.pigeon.offline_pdf_toolbox.BackgroundJobHostApi.commitStagingToSaf$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel =
+        BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final List<Object?>? pigeonVar_replyList =
-        await pigeonVar_channel.send(<Object?>[jobId, destinationTreeOrFileUri]) as List<Object?>?;
+    final List<Object?>? pigeonVar_replyList = await pigeonVar_channel
+        .send(<Object?>[jobId, destinationTreeOrFileUri]) as List<Object?>?;
     if (pigeonVar_replyList == null) {
       throw _createConnectionError(pigeonVar_channelName);
     } else if (pigeonVar_replyList.length > 1) {
@@ -961,8 +1042,10 @@ class BackgroundJobHostApi {
   }
 
   Future<void> discardStaging(String jobId) async {
-    final String pigeonVar_channelName = 'dev.flutter.pigeon.offline_pdf_toolbox.BackgroundJobHostApi.discardStaging$pigeonVar_messageChannelSuffix';
-    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+    final String pigeonVar_channelName =
+        'dev.flutter.pigeon.offline_pdf_toolbox.BackgroundJobHostApi.discardStaging$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel =
+        BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
@@ -979,6 +1062,36 @@ class BackgroundJobHostApi {
       );
     } else {
       return;
+    }
+  }
+
+  Future<List<JobRecoveryMetadataDto>> getRecoveryRecords() async {
+    final String pigeonVar_channelName =
+        'dev.flutter.pigeon.offline_pdf_toolbox.BackgroundJobHostApi.getRecoveryRecords$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel =
+        BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final List<Object?>? pigeonVar_replyList =
+        await pigeonVar_channel.send(null) as List<Object?>?;
+    if (pigeonVar_replyList == null) {
+      throw _createConnectionError(pigeonVar_channelName);
+    } else if (pigeonVar_replyList.length > 1) {
+      throw PlatformException(
+        code: pigeonVar_replyList[0]! as String,
+        message: pigeonVar_replyList[1] as String?,
+        details: pigeonVar_replyList[2],
+      );
+    } else if (pigeonVar_replyList[0] == null) {
+      throw PlatformException(
+        code: 'null-error',
+        message: 'Host platform returned null value for non-null return value.',
+      );
+    } else {
+      return (pigeonVar_replyList[0] as List<Object?>?)!
+          .cast<JobRecoveryMetadataDto>();
     }
   }
 }
@@ -994,18 +1107,26 @@ abstract class JobEventsFlutterApi {
 
   void onJobStatusChanged(String jobId, JobStatusDto status);
 
-  static void setUp(JobEventsFlutterApi? api, {BinaryMessenger? binaryMessenger, String messageChannelSuffix = '',}) {
-    messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+  static void setUp(
+    JobEventsFlutterApi? api, {
+    BinaryMessenger? binaryMessenger,
+    String messageChannelSuffix = '',
+  }) {
+    messageChannelSuffix =
+        messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
     {
-      final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
-          'dev.flutter.pigeon.offline_pdf_toolbox.JobEventsFlutterApi.onProgress$messageChannelSuffix', pigeonChannelCodec,
+      final BasicMessageChannel<
+          Object?> pigeonVar_channel = BasicMessageChannel<
+              Object?>(
+          'dev.flutter.pigeon.offline_pdf_toolbox.JobEventsFlutterApi.onProgress$messageChannelSuffix',
+          pigeonChannelCodec,
           binaryMessenger: binaryMessenger);
       if (api == null) {
         pigeonVar_channel.setMessageHandler(null);
       } else {
         pigeonVar_channel.setMessageHandler((Object? message) async {
           assert(message != null,
-          'Argument for dev.flutter.pigeon.offline_pdf_toolbox.JobEventsFlutterApi.onProgress was null.');
+              'Argument for dev.flutter.pigeon.offline_pdf_toolbox.JobEventsFlutterApi.onProgress was null.');
           final List<Object?> args = (message as List<Object?>?)!;
           final ProgressEventDto? arg_event = (args[0] as ProgressEventDto?);
           assert(arg_event != null,
@@ -1015,24 +1136,29 @@ abstract class JobEventsFlutterApi {
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);
-          }          catch (e) {
-            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
+          } catch (e) {
+            return wrapResponse(
+                error: PlatformException(code: 'error', message: e.toString()));
           }
         });
       }
     }
     {
-      final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
-          'dev.flutter.pigeon.offline_pdf_toolbox.JobEventsFlutterApi.onCompleted$messageChannelSuffix', pigeonChannelCodec,
+      final BasicMessageChannel<
+          Object?> pigeonVar_channel = BasicMessageChannel<
+              Object?>(
+          'dev.flutter.pigeon.offline_pdf_toolbox.JobEventsFlutterApi.onCompleted$messageChannelSuffix',
+          pigeonChannelCodec,
           binaryMessenger: binaryMessenger);
       if (api == null) {
         pigeonVar_channel.setMessageHandler(null);
       } else {
         pigeonVar_channel.setMessageHandler((Object? message) async {
           assert(message != null,
-          'Argument for dev.flutter.pigeon.offline_pdf_toolbox.JobEventsFlutterApi.onCompleted was null.');
+              'Argument for dev.flutter.pigeon.offline_pdf_toolbox.JobEventsFlutterApi.onCompleted was null.');
           final List<Object?> args = (message as List<Object?>?)!;
-          final OperationResultDto? arg_result = (args[0] as OperationResultDto?);
+          final OperationResultDto? arg_result =
+              (args[0] as OperationResultDto?);
           assert(arg_result != null,
               'Argument for dev.flutter.pigeon.offline_pdf_toolbox.JobEventsFlutterApi.onCompleted was null, expected non-null OperationResultDto.');
           try {
@@ -1040,27 +1166,32 @@ abstract class JobEventsFlutterApi {
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);
-          }          catch (e) {
-            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
+          } catch (e) {
+            return wrapResponse(
+                error: PlatformException(code: 'error', message: e.toString()));
           }
         });
       }
     }
     {
-      final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
-          'dev.flutter.pigeon.offline_pdf_toolbox.JobEventsFlutterApi.onFailed$messageChannelSuffix', pigeonChannelCodec,
+      final BasicMessageChannel<
+          Object?> pigeonVar_channel = BasicMessageChannel<
+              Object?>(
+          'dev.flutter.pigeon.offline_pdf_toolbox.JobEventsFlutterApi.onFailed$messageChannelSuffix',
+          pigeonChannelCodec,
           binaryMessenger: binaryMessenger);
       if (api == null) {
         pigeonVar_channel.setMessageHandler(null);
       } else {
         pigeonVar_channel.setMessageHandler((Object? message) async {
           assert(message != null,
-          'Argument for dev.flutter.pigeon.offline_pdf_toolbox.JobEventsFlutterApi.onFailed was null.');
+              'Argument for dev.flutter.pigeon.offline_pdf_toolbox.JobEventsFlutterApi.onFailed was null.');
           final List<Object?> args = (message as List<Object?>?)!;
           final String? arg_jobId = (args[0] as String?);
           assert(arg_jobId != null,
               'Argument for dev.flutter.pigeon.offline_pdf_toolbox.JobEventsFlutterApi.onFailed was null, expected non-null String.');
-          final OperationFailureDto? arg_failure = (args[1] as OperationFailureDto?);
+          final OperationFailureDto? arg_failure =
+              (args[1] as OperationFailureDto?);
           assert(arg_failure != null,
               'Argument for dev.flutter.pigeon.offline_pdf_toolbox.JobEventsFlutterApi.onFailed was null, expected non-null OperationFailureDto.');
           try {
@@ -1068,22 +1199,26 @@ abstract class JobEventsFlutterApi {
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);
-          }          catch (e) {
-            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
+          } catch (e) {
+            return wrapResponse(
+                error: PlatformException(code: 'error', message: e.toString()));
           }
         });
       }
     }
     {
-      final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
-          'dev.flutter.pigeon.offline_pdf_toolbox.JobEventsFlutterApi.onJobStatusChanged$messageChannelSuffix', pigeonChannelCodec,
+      final BasicMessageChannel<
+          Object?> pigeonVar_channel = BasicMessageChannel<
+              Object?>(
+          'dev.flutter.pigeon.offline_pdf_toolbox.JobEventsFlutterApi.onJobStatusChanged$messageChannelSuffix',
+          pigeonChannelCodec,
           binaryMessenger: binaryMessenger);
       if (api == null) {
         pigeonVar_channel.setMessageHandler(null);
       } else {
         pigeonVar_channel.setMessageHandler((Object? message) async {
           assert(message != null,
-          'Argument for dev.flutter.pigeon.offline_pdf_toolbox.JobEventsFlutterApi.onJobStatusChanged was null.');
+              'Argument for dev.flutter.pigeon.offline_pdf_toolbox.JobEventsFlutterApi.onJobStatusChanged was null.');
           final List<Object?> args = (message as List<Object?>?)!;
           final String? arg_jobId = (args[0] as String?);
           assert(arg_jobId != null,
@@ -1096,8 +1231,9 @@ abstract class JobEventsFlutterApi {
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);
-          }          catch (e) {
-            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
+          } catch (e) {
+            return wrapResponse(
+                error: PlatformException(code: 'error', message: e.toString()));
           }
         });
       }

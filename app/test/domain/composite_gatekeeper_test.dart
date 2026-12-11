@@ -2,30 +2,36 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:offline_pdf_toolbox/src/domain/domain.dart';
 
 class _FakeGatekeeper implements PdfEngineAdapter {
-  _FakeGatekeeper({required this.inspection});
+  _FakeGatekeeper({
+    required this.inspection,
+    Set<OperationType>? supportedOperations,
+  }) : _supportedOperations = supportedOperations ??
+            const {
+              OperationType.inspect,
+              OperationType.merge,
+              OperationType.split,
+              OperationType.organize,
+              OperationType.compress,
+            };
 
   final PdfInspectionResult inspection;
+  final Set<OperationType> _supportedOperations;
   int authenticateCalls = 0;
+  int inspectCalls = 0;
 
   @override
-  PdfEngineCapabilities get capabilities => const PdfEngineCapabilities(
+  PdfEngineCapabilities get capabilities => PdfEngineCapabilities(
         engineId: 'fake_pdfbox',
         engineVersion: '1.0',
-        supportedOperations: {
-          OperationType.inspect,
-          OperationType.merge,
-          OperationType.split,
-          OperationType.organize,
-          OperationType.compress,
-        },
-        supportedImageFormats: {},
+        supportedOperations: _supportedOperations,
+        supportedImageFormats: const {},
         canDistinguishUserVsOwnerAuth: true,
         preservesEncryptionOnOutput: true,
         ioMode: EngineIoMode.stagedFile,
         memoryProfile: EngineMemoryProfile.jvmTempFileBacked,
         cancellationGranularity: CancellationGranularity.pageBoundary,
         minApi: 31,
-        supportedAbis: {'arm64-v8a'},
+        supportedAbis: const {'arm64-v8a'},
       );
 
   @override
@@ -63,8 +69,10 @@ class _FakeGatekeeper implements PdfEngineAdapter {
   Future<EngineOutcome<PdfInspectionResult>> inspect(
     PdfDataSource source, {
     OperationCredentials? credentials,
-  }) async =>
-      EngineSuccess(inspection);
+  }) async {
+    inspectCalls++;
+    return EngineSuccess(inspection);
+  }
 
   @override
   Future<EngineOutcome<OperationResult>> merge(
@@ -77,7 +85,9 @@ class _FakeGatekeeper implements PdfEngineAdapter {
       throw UnimplementedError();
 
   @override
-  Future<EngineOutcome<DocumentSession>> openSession(PdfDataSource source) =>
+  Future<EngineOutcome<DocumentSession>> openSession(
+    PdfDataSource source,
+  ) =>
       throw UnimplementedError();
 
   @override
@@ -130,6 +140,8 @@ class _FakeGatekeeper implements PdfEngineAdapter {
 class _SpySecondaryEngine implements PdfEngineAdapter {
   int compressCalls = 0;
   int pdfToImagesCalls = 0;
+  int openSessionCalls = 0;
+  int renderThumbnailCalls = 0;
 
   @override
   PdfEngineCapabilities get capabilities => const PdfEngineCapabilities(
@@ -235,8 +247,21 @@ class _SpySecondaryEngine implements PdfEngineAdapter {
       throw UnimplementedError();
 
   @override
-  Future<EngineOutcome<DocumentSession>> openSession(PdfDataSource source) =>
-      throw UnimplementedError();
+  Future<EngineOutcome<DocumentSession>> openSession(
+    PdfDataSource source,
+  ) async {
+    openSessionCalls++;
+    return const EngineError(
+      OperationFailure(
+        category: FailureCategory.unsupportedFeature,
+        whatHappenedKey: 'errUnsupportedFeatureWhat',
+        likelyCauseKey: 'errUnsupportedFeatureCause',
+        correctiveActionKey: 'errUnsupportedFeatureAction',
+        isRetryable: false,
+        requiresReauth: false,
+      ),
+    );
+  }
 
   @override
   Future<EngineOutcome<OperationResult>> organize(
@@ -334,6 +359,161 @@ void main() {
       expect(gatekeeper.authenticateCalls, 1);
       expect(heavyOps.compressCalls, 0);
       expect(renderer.pdfToImagesCalls, 0);
+    },
+  );
+
+  test(
+    'CompositePdfEngine routes lossless compress to heavyOps when gatekeeper is inspect-only',
+    () async {
+      final gatekeeper = _FakeGatekeeper(
+        inspection: const PdfInspectionResult(
+          isEncrypted: false,
+          encryptionScheme: EncryptionScheme.none,
+          authRole: AuthRole.unencrypted,
+          pageCount: 4,
+          permissions: PdfPermissions.allAllowed(),
+        ),
+        supportedOperations: const {OperationType.inspect},
+      );
+      final heavyOps = _SpySecondaryEngine();
+      final renderer = _SpySecondaryEngine();
+      final composite = CompositePdfEngine(
+        gatekeeper: gatekeeper,
+        heavyOps: heavyOps,
+        renderer: renderer,
+      );
+
+      const source = StagedFileSource(
+        inputId: 'in-1',
+        stagedPath: '/tmp/in.pdf',
+        sha256: 'abc',
+        sizeBytes: 1024,
+      );
+      const sink = StagedFileSink(stagingDirectory: '/tmp/out');
+
+      final outcome = await composite.compress(
+        const OperationRequest(
+          jobId: 'job-lossless',
+          operationType: OperationType.compress,
+          inputs: [],
+          params: CompressParams(
+            mode: CompressionMode.lossless,
+            preset: QualityPreset.medium,
+          ),
+          metadataPolicy: MetadataPolicy.remove,
+          outputEncryptionPolicy: OutputEncryptionPolicy.preserveSource,
+          outputDestination: StagingOutputDestination(),
+          namingPattern: '{name}_compressed.pdf',
+          requiredAuthRole: AuthRole.unencrypted,
+        ),
+        source,
+        sink,
+      );
+
+      expect(outcome, isA<EngineSuccess<OperationResult>>());
+      expect(gatekeeper.authenticateCalls, 1);
+      expect(heavyOps.compressCalls, 1);
+    },
+  );
+
+  test(
+    'CompositePdfEngine runs gatekeeper before renderer on openSession and renderThumbnail',
+    () async {
+      final gatekeeper = _FakeGatekeeper(
+        inspection: const PdfInspectionResult(
+          isEncrypted: true,
+          encryptionScheme: EncryptionScheme.unsupported,
+          authRole: AuthRole.unknown,
+          pageCount: 1,
+          permissions: PdfPermissions.allRestricted(),
+        ),
+      );
+      final renderer = _SpySecondaryEngine();
+      final composite = CompositePdfEngine(
+        gatekeeper: gatekeeper,
+        heavyOps: _SpySecondaryEngine(),
+        renderer: renderer,
+      );
+      const source = StagedFileSource(
+        inputId: 'in-1',
+        stagedPath: '/tmp/enc.pdf',
+        sha256: 'abc',
+        sizeBytes: 1024,
+      );
+
+      final sessionOutcome = await composite.openSession(source);
+      expect(
+        sessionOutcome,
+        isA<EngineError<DocumentSession>>().having(
+          (e) => e.failure.category,
+          'category',
+          FailureCategory.unsupportedFeature,
+        ),
+      );
+      expect(gatekeeper.inspectCalls, 1);
+      expect(renderer.openSessionCalls, 0);
+
+      final thumbOutcome = await composite.renderThumbnail(
+        source,
+        pageIndex: 0,
+        maxEdgePx: 256,
+      );
+      expect(
+        thumbOutcome,
+        isA<EngineError<String>>().having(
+          (e) => e.failure.category,
+          'category',
+          FailureCategory.unsupportedFeature,
+        ),
+      );
+      expect(gatekeeper.authenticateCalls, 1);
+      expect(renderer.renderThumbnailCalls, 0);
+    },
+  );
+
+  test(
+    'CompositePdfEngine allows openSession for encrypted AuthRole.none while gating renderThumbnail',
+    () async {
+      final gatekeeper = _FakeGatekeeper(
+        inspection: const PdfInspectionResult(
+          isEncrypted: true,
+          encryptionScheme: EncryptionScheme.aes256R6,
+          authRole: AuthRole.none,
+          pageCount: 2,
+          permissions: PdfPermissions.allRestricted(),
+        ),
+      );
+      final renderer = _SpySecondaryEngine();
+      final composite = CompositePdfEngine(
+        gatekeeper: gatekeeper,
+        heavyOps: _SpySecondaryEngine(),
+        renderer: renderer,
+      );
+      const source = StagedFileSource(
+        inputId: 'in-enc-ok',
+        stagedPath: '/tmp/enc_ok.pdf',
+        sha256: 'abc',
+        sizeBytes: 1024,
+      );
+
+      await composite.openSession(source);
+      expect(gatekeeper.inspectCalls, 1);
+      expect(renderer.openSessionCalls, 1);
+
+      final thumbOutcome = await composite.renderThumbnail(
+        source,
+        pageIndex: 0,
+        maxEdgePx: 256,
+      );
+      expect(
+        thumbOutcome,
+        isA<EngineError<String>>().having(
+          (e) => e.failure.category,
+          'category',
+          FailureCategory.invalidPassword,
+        ),
+      );
+      expect(renderer.renderThumbnailCalls, 0);
     },
   );
 }

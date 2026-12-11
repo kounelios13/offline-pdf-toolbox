@@ -1,0 +1,165 @@
+{
+  "ignore_globs": [
+    "**/build/**",
+    "**/.dart_tool/**",
+    "**/.gradle/**",
+    "**/.cxx/**",
+    "**/target/**",
+    "app/third_party/**",
+    "app/android/app/src/main/cpp/include/**",
+    "app/android/app/src/main/jniLibs/**/*.so",
+    "tools/corpus/out/**",
+    "app/android/app/src/androidTest/assets/corpus/**"
+  ],
+  "horizontal_reviewers": {
+    "clean-code": {
+      "checklist": ".agents/skills/multi-reviewer/references/clean-code.md",
+      "globs": [
+        "**/*.dart",
+        "**/*.kt",
+        "**/*.rs",
+        "**/*.cpp",
+        "**/*.cc",
+        "**/*.c",
+        "**/*.h",
+        "**/*.hpp"
+      ],
+      "exclude_globs": [
+        "app/lib/src/bridge/*.g.dart"
+      ],
+      "max_findings": 8
+    },
+    "appsec-general": {
+      "checklist": ".agents/skills/multi-reviewer/references/appsec-general.md",
+      "globs": [
+        "**/*.dart",
+        "**/*.kt",
+        "**/*.rs",
+        "**/*.cpp",
+        "**/*.cc",
+        "**/*.c",
+        "**/*.h",
+        "**/*.hpp",
+        "app/android/app/src/main/AndroidManifest.xml"
+      ],
+      "exclude_globs": [
+        "app/lib/src/bridge/*.g.dart",
+        "app/test/**",
+        "app/android/app/src/test/**",
+        "app/android/app/src/androidTest/**"
+      ],
+      "max_findings": 10
+    }
+  },
+  "vertical_reviewers": {
+    "contract-arch": {
+      "checklist": ".agents/skills/multi-reviewer/references/contract-arch.md",
+      "globs": [
+        "AGENTS.md",
+        "adrs/**",
+        "app/pigeons/**",
+        "app/lib/src/domain/**",
+        "app/lib/src/bridge/**",
+        "app/lib/src/adapters/**",
+        "app/lib/src/application/**",
+        "app/android/app/src/main/kotlin/**/MainActivity.kt",
+        "app/android/app/src/main/kotlin/**/PlatformHostBridge.kt",
+        "app/android/app/src/main/kotlin/**/worker/**",
+        "app/android/app/src/main/kotlin/**/rust/**",
+        "app/test/adapters/**",
+        "app/test/application/**",
+        "app/test/domain/**"
+      ],
+      "max_findings": 10
+    },
+    "pdf-security": {
+      "checklist": ".agents/skills/multi-reviewer/references/pdf-security.md",
+      "globs": [
+        "app/lib/src/domain/security/**",
+        "app/lib/src/domain/models/**",
+        "app/lib/src/adapters/**",
+        "app/lib/src/application/**",
+        "app/lib/src/ui/shell/auth_prompt_dialog.dart",
+        "app/lib/src/ui/widgets/pdf_input_auth_helper.dart",
+        "app/lib/src/ui/widgets/metadata_encryption_card.dart",
+        "app/android/app/src/main/kotlin/**/security/**",
+        "app/android/app/src/main/kotlin/**/rust/**",
+        "app/android/app/src/main/kotlin/**/worker/**",
+        "app/rust_poc/src/lib.rs",
+        "app/rust_poc/src/metadata_scrub.rs",
+        "app/android/app/src/test/kotlin/**/security/**"
+      ],
+      "max_findings": 10
+    },
+    "storage-saf": {
+      "checklist": ".agents/skills/multi-reviewer/references/storage-saf.md",
+      "globs": [
+        "app/lib/src/domain/rules/naming_and_path_rules.dart",
+        "app/lib/src/adapters/platform_shell_client.dart",
+        "app/android/app/src/main/kotlin/**/storage/**",
+        "app/android/app/src/main/kotlin/**/worker/**",
+        "app/android/app/src/main/res/xml/file_paths.xml",
+        "app/android/app/src/main/res/xml/data_extraction_rules.xml",
+        "app/android/app/src/test/kotlin/**/storage/**",
+        "app/android/app/src/test/kotlin/**/worker/**"
+      ],
+      "max_findings": 10
+    },
+    "native-play-gate": {
+      "checklist": ".agents/skills/multi-reviewer/references/native-play-gate.md",
+      "globs": [
+        "app/android/app/build.gradle.kts",
+        "app/android/build.gradle.kts",
+        "app/android/app/proguard-rules.pro",
+        "app/android/app/src/main/AndroidManifest.xml",
+        "app/android/app/src/main/res/xml/data_extraction_rules.xml",
+        "app/android/app/src/main/cpp/**",
+        "app/android/app/src/main/kotlin/**/isolated/**",
+        "app/android/app/src/main/kotlin/**/rust/**",
+        "app/android/app/src/main/kotlin/**/worker/**",
+        "app/rust_poc/Cargo.toml",
+        "app/rust_poc/Cargo.lock",
+        "app/rust_poc/deny.toml",
+        "app/rust_poc/.cargo/**",
+        "app/rust_poc/src/**",
+        "scripts/prepare_native_deps.sh",
+        "scripts/patches/**",
+        "docs/NATIVE_DEPS_AND_PATCHES.md"
+      ],
+      "max_findings": 10
+    },
+    "ui-a11y-l10n": {
+      "checklist": ".agents/skills/multi-reviewer/references/ui-a11y-l10n.md",
+      "globs": [
+        "app/lib/main.dart",
+        "app/lib/src/ui/**",
+        "app/lib/src/adapters/platform_shell_client.dart",
+        "app/android/app/src/main/kotlin/**/MainActivity.kt",
+        "app/android/app/src/main/kotlin/**/worker/**",
+        "app/android/app/src/main/res/values*/**",
+        "app/test/ui/**"
+      ],
+      "max_findings": 10
+    },
+    "media-qa-bench": {
+      "checklist": ".agents/skills/multi-reviewer/references/media-qa-bench.md",
+      "globs": [
+        "app/lib/src/domain/rules/image_fit_rules.dart",
+        "app/rust_poc/src/images_to_pdf.rs",
+        "app/rust_poc/src/lib.rs",
+        "app/android/app/src/main/kotlin/**/isolated/**",
+        "app/android/app/src/main/kotlin/**/rust/**",
+        "app/test/**",
+        "app/android/app/src/test/**",
+        "app/android/app/src/androidTest/**",
+        "tools/**"
+      ],
+      "max_findings": 10
+    }
+  },
+  "phase0_triggers": {
+    "dart": ["app/lib/**/*.dart", "app/test/**/*.dart", "app/pubspec.yaml", "app/analysis_options.yaml"],
+    "rust": ["app/rust_poc/**/*.rs", "app/rust_poc/Cargo.toml", "app/rust_poc/Cargo.lock", "app/rust_poc/deny.toml"],
+    "android": ["app/android/**/*.kt", "app/android/**/*.kts", "app/android/**/AndroidManifest.xml", "app/android/**/proguard-rules.pro", "app/android/**/*.cpp"]
+  }
+}

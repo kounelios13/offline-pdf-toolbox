@@ -99,6 +99,7 @@ class PdfSecurityContext {
     required this.permissions,
     this.requiresOwnerDecryptOutput = false,
     this.mixedMergeProtectionChosen = false,
+    this.outputEncryptionPolicy,
   });
 
   final bool isEncrypted;
@@ -107,6 +108,7 @@ class PdfSecurityContext {
   final PdfPermissions permissions;
   final bool requiresOwnerDecryptOutput;
   final bool mixedMergeProtectionChosen;
+  final OutputEncryptionPolicy? outputEncryptionPolicy;
 }
 
 /// Fail-closed application security policy (Section 7 & ADR-002).
@@ -177,6 +179,18 @@ abstract final class PdfSecurityPolicy {
     if (!hasRequiredFlags) {
       return const SecurityDeny(FailureCategory.ownerPasswordRequired);
     }
+
+    // PDF-emitting operations under preserveSource require verified OWNER
+    // credentials to re-apply source encryption (ADR-002 §4.2).
+    if (context.outputEncryptionPolicy ==
+            OutputEncryptionPolicy.preserveSource &&
+        (operation == PdfOperationKind.merge ||
+            operation == PdfOperationKind.split ||
+            operation == PdfOperationKind.organizeStructure ||
+            operation == PdfOperationKind.organizeExtract ||
+            operation == PdfOperationKind.compress)) {
+      return const SecurityDeny(FailureCategory.ownerPasswordRequired);
+    }
     return const SecurityAllow();
   }
 
@@ -206,8 +220,10 @@ abstract final class PdfSecurityPolicy {
     final encryptedCount = inputs.where((c) => c.isEncrypted).length;
     final hasMixedEncryption =
         encryptedCount > 0 && encryptedCount < inputs.length;
-    final distinctSchemes =
-        inputs.where((c) => c.isEncrypted).map((c) => c.encryptionScheme).toSet();
+    final distinctSchemes = inputs
+        .where((c) => c.isEncrypted)
+        .map((c) => c.encryptionScheme)
+        .toSet();
 
     if (hasMixedEncryption || distinctSchemes.length > 1) {
       final allEncryptedAreOwner = inputs

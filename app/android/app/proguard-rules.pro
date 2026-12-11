@@ -5,6 +5,12 @@
 -keep class com.offlinepdftoolbox.isolated.** { *; }
 -keep class com.offlinepdftoolbox.worker.** { *; }
 
+# Keep Rust JNI bridge classes and native method signatures (ADR-006)
+-keep class com.offlinepdftoolbox.rust.** { *; }
+-keepclasseswithmembernames class com.offlinepdftoolbox.rust.** {
+    native <methods>;
+}
+
 # Keep WorkManager / RoomDatabase_Impl reflection constructors under R8 full mode
 -keep class * extends androidx.room.RoomDatabase { <init>(); }
 -keep class androidx.work.impl.WorkDatabase_Impl { <init>(); }

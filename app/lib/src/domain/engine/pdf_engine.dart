@@ -274,8 +274,41 @@ class CompositePdfEngine implements PdfEngine {
       );
 
   @override
-  Future<EngineOutcome<DocumentSession>> openSession(PdfDataSource source) =>
-      renderer.openSession(source);
+  Future<EngineOutcome<DocumentSession>> openSession(
+    PdfDataSource source,
+  ) async {
+    final inspectOutcome = await gatekeeper.inspect(source);
+    switch (inspectOutcome) {
+      case EngineError<PdfInspectionResult>(:final failure):
+        return EngineError(failure);
+      case EngineSuccess<PdfInspectionResult>(:final value):
+        if (value.encryptionScheme == EncryptionScheme.unsupported) {
+          return const EngineError(
+            OperationFailure(
+              category: FailureCategory.unsupportedFeature,
+              whatHappenedKey: 'errUnsupportedFeatureWhat',
+              likelyCauseKey: 'errUnsupportedFeatureCause',
+              correctiveActionKey: 'errUnsupportedFeatureAction',
+              isRetryable: false,
+              requiresReauth: false,
+            ),
+          );
+        }
+        // Allow opening an unauthenticated DocumentSession on AuthRole.none so
+        // callers can invoke DocumentSession.authenticate; still fail closed
+        // for AuthRole.unknown (ownerRoleUnverifiable).
+        if (!(value.isEncrypted && value.authRole == AuthRole.none)) {
+          final decision = PdfSecurityPolicy.evaluate(
+            operation: PdfOperationKind.inspect,
+            context: value.toSecurityContext(),
+          );
+          if (decision is SecurityDeny) {
+            return EngineError(_failureFromSecurityDeny(decision.category));
+          }
+        }
+        return renderer.openSession(source);
+    }
+  }
 
   @override
   Future<EngineOutcome<PdfInspectionResult>> inspect(
@@ -322,8 +355,8 @@ class CompositePdfEngine implements PdfEngine {
       }
     }
     final mergeParams = request.params;
-    final explicitChoice = mergeParams is MergeParams &&
-        mergeParams.explicitMixedOutputChoice;
+    final explicitChoice =
+        mergeParams is MergeParams && mergeParams.explicitMixedOutputChoice;
     final decision = PdfSecurityPolicy.evaluateMerge(
       inputs: contexts,
       explicitOutputChoiceMade: explicitChoice,
@@ -456,10 +489,31 @@ class CompositePdfEngine implements PdfEngine {
     }
 
     final params = request.params;
-    final target = (params is CompressParams &&
-            params.mode == CompressionMode.lossy)
-        ? heavyOps
-        : gatekeeper;
+    final isLossy =
+        params is CompressParams && params.mode == CompressionMode.lossy;
+    final heavySupportsCompress = heavyOps.capabilities.supportedOperations
+        .contains(OperationType.compress);
+    final gatekeeperSupportsCompress = gatekeeper
+        .capabilities.supportedOperations
+        .contains(OperationType.compress);
+
+    final PdfEngineAdapter? target = isLossy
+        ? (heavySupportsCompress ? heavyOps : null)
+        : (heavySupportsCompress
+            ? heavyOps
+            : (gatekeeperSupportsCompress ? gatekeeper : null));
+    if (target == null) {
+      return EngineError(
+        const OperationFailure(
+          category: FailureCategory.unsupportedFeature,
+          whatHappenedKey: 'errUnsupportedOperationWhat',
+          likelyCauseKey: 'errUnsupportedOperationCause',
+          correctiveActionKey: 'errUnsupportedOperationAction',
+          isRetryable: false,
+          requiresReauth: false,
+        ),
+      );
+    }
     return target.compress(
       request,
       source,
@@ -475,13 +529,39 @@ class CompositePdfEngine implements PdfEngine {
     required int pageIndex,
     required int maxEdgePx,
     OperationCredentials? credentials,
-  }) =>
-      renderer.renderThumbnail(
-        source,
-        pageIndex: pageIndex,
-        maxEdgePx: maxEdgePx,
-        credentials: credentials,
-      );
+  }) async {
+    final authOutcome = await gatekeeper.authenticate(source, credentials);
+    switch (authOutcome) {
+      case EngineError<PdfInspectionResult>(:final failure):
+        return EngineError(failure);
+      case EngineSuccess<PdfInspectionResult>(:final value):
+        if (value.encryptionScheme == EncryptionScheme.unsupported) {
+          return const EngineError(
+            OperationFailure(
+              category: FailureCategory.unsupportedFeature,
+              whatHappenedKey: 'errUnsupportedFeatureWhat',
+              likelyCauseKey: 'errUnsupportedFeatureCause',
+              correctiveActionKey: 'errUnsupportedFeatureAction',
+              isRetryable: false,
+              requiresReauth: false,
+            ),
+          );
+        }
+        final decision = PdfSecurityPolicy.evaluate(
+          operation: PdfOperationKind.renderThumbnail,
+          context: value.toSecurityContext(),
+        );
+        if (decision is SecurityDeny) {
+          return EngineError(_failureFromSecurityDeny(decision.category));
+        }
+        return renderer.renderThumbnail(
+          source,
+          pageIndex: pageIndex,
+          maxEdgePx: maxEdgePx,
+          credentials: credentials,
+        );
+    }
+  }
 
   @override
   Future<void> cancel(String jobId) async {

@@ -150,7 +150,8 @@ void main() {
       }
     });
 
-    test('Mixed-encryption merge refuses without owner auth + explicit choice', () {
+    test('Mixed-encryption merge refuses without owner auth + explicit choice',
+        () {
       const unencrypted = PdfSecurityContext(
         isEncrypted: false,
         encryptionScheme: EncryptionScheme.none,

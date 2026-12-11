@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notification_title">Offline PDF Toolbox</string>
+    <string name="notification_processing_public_text">Επεξεργασία εγγράφου</string>
+    <string name="notification_processing_private_text">Επεξεργασία ενεργής εργασίας PDF</string>
+    <string name="notification_channel_pdf_processing_name">Επεξεργασία PDF</string>
+    <string name="notification_channel_pdf_processing_description">Πρόοδος επεξεργασίας PDF στο παρασκήνιο</string>
+</resources>

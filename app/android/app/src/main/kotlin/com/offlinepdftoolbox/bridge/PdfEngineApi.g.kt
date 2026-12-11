@@ -569,6 +569,42 @@ data class ThumbnailResultDto (
     )
   }
 }
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class JobRecoveryMetadataDto (
+  val jobId: String,
+  val operationType: OperationTypeDto,
+  val request: OperationRequestDto,
+  val status: JobStatusDto,
+  val createdAtEpochMs: Long,
+  val interruptedAtEpochMs: Long? = null,
+  val requiresReauthOnRestart: Boolean
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): JobRecoveryMetadataDto {
+      val jobId = pigeonVar_list[0] as String
+      val operationType = pigeonVar_list[1] as OperationTypeDto
+      val request = pigeonVar_list[2] as OperationRequestDto
+      val status = pigeonVar_list[3] as JobStatusDto
+      val createdAtEpochMs = pigeonVar_list[4] as Long
+      val interruptedAtEpochMs = pigeonVar_list[5] as Long?
+      val requiresReauthOnRestart = pigeonVar_list[6] as Boolean
+      return JobRecoveryMetadataDto(jobId, operationType, request, status, createdAtEpochMs, interruptedAtEpochMs, requiresReauthOnRestart)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      jobId,
+      operationType,
+      request,
+      status,
+      createdAtEpochMs,
+      interruptedAtEpochMs,
+      requiresReauthOnRestart,
+    )
+  }
+}
 private open class PdfEngineApiPigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -667,6 +703,11 @@ private open class PdfEngineApiPigeonCodec : StandardMessageCodec() {
           ThumbnailResultDto.fromList(it)
         }
       }
+      148.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          JobRecoveryMetadataDto.fromList(it)
+        }
+      }
       else -> super.readValueOfType(type, buffer)
     }
   }
@@ -746,6 +787,10 @@ private open class PdfEngineApiPigeonCodec : StandardMessageCodec() {
       }
       is ThumbnailResultDto -> {
         stream.write(147)
+        writeValue(stream, value.toList())
+      }
+      is JobRecoveryMetadataDto -> {
+        stream.write(148)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -862,6 +907,7 @@ interface BackgroundJobHostApi {
   fun cancelJob(jobId: String, callback: (Result<Unit>) -> Unit)
   fun commitStagingToSaf(jobId: String, destinationTreeOrFileUri: String, callback: (Result<Unit>) -> Unit)
   fun discardStaging(jobId: String, callback: (Result<Unit>) -> Unit)
+  fun getRecoveryRecords(callback: (Result<List<JobRecoveryMetadataDto>>) -> Unit)
 
   companion object {
     /** The codec used by BackgroundJobHostApi. */
@@ -943,6 +989,24 @@ interface BackgroundJobHostApi {
                 reply.reply(wrapError(error))
               } else {
                 reply.reply(wrapResult(null))
+              }
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.offline_pdf_toolbox.BackgroundJobHostApi.getRecoveryRecords$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            api.getRecoveryRecords{ result: Result<List<JobRecoveryMetadataDto>> ->
+              val error = result.exceptionOrNull()
+              if (error != null) {
+                reply.reply(wrapError(error))
+              } else {
+                val data = result.getOrNull()
+                reply.reply(wrapResult(data))
               }
             }
           }

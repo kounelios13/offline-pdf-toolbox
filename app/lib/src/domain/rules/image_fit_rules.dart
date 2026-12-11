@@ -176,14 +176,10 @@ abstract final class ImageFitRules {
   /// Natural case-insensitive filename comparator (`img2.jpg` < `img10.jpg`).
   static int compareNaturalFilenames(String a, String b) {
     final tokenRegex = RegExp(r'(\d+|\D+)');
-    final aTokens = tokenRegex
-        .allMatches(a.toLowerCase())
-        .map((m) => m.group(0)!)
-        .toList();
-    final bTokens = tokenRegex
-        .allMatches(b.toLowerCase())
-        .map((m) => m.group(0)!)
-        .toList();
+    final aTokens =
+        tokenRegex.allMatches(a.toLowerCase()).map((m) => m.group(0)!).toList();
+    final bTokens =
+        tokenRegex.allMatches(b.toLowerCase()).map((m) => m.group(0)!).toList();
 
     final count = math.min(aTokens.length, bTokens.length);
     for (var i = 0; i < count; i++) {

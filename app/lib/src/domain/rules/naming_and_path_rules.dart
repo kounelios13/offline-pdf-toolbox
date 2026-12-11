@@ -21,15 +21,21 @@ abstract final class NamingPolicy {
       cleaned = cleaned.replaceAll('..', '_');
     }
     cleaned = cleaned.trim();
-    // Strip leading dots so hidden files or `.` / `..` cannot sneak through.
+    // Strip leading dots so hidden files or `.` / `..` cannot sneak through,
+    // then trim surrounding whitespace/dots and reject underscore-only stems.
     cleaned = cleaned.replaceFirst(RegExp(r'^\.+'), '');
-    if (cleaned.isEmpty) {
+    cleaned = cleaned.replaceAll(RegExp(r'^[\s.]+|[\s.]+$'), '');
+    if (cleaned.isEmpty || cleaned.replaceAll('_', '').isEmpty) {
       return fallback;
     }
     if (cleaned.length > maxSegmentLength) {
-      cleaned = cleaned.substring(0, maxSegmentLength).trim();
+      cleaned = cleaned
+          .substring(0, maxSegmentLength)
+          .replaceAll(RegExp(r'[\s.]+$'), '');
     }
-    return cleaned.isEmpty ? fallback : cleaned;
+    return (cleaned.isEmpty || cleaned.replaceAll('_', '').isEmpty)
+        ? fallback
+        : cleaned;
   }
 
   /// Validates that a custom multi-file naming pattern includes the required
@@ -48,6 +54,12 @@ abstract final class NamingPolicy {
       return 'namingPatternMissingPageToken';
     }
     if (operationType == OperationType.split) {
+      if (splitMethod == null) {
+        if (!trimmed.contains('{page}') && !trimmed.contains('{part}')) {
+          return 'namingPatternMissingPartToken';
+        }
+        return null;
+      }
       if (splitMethod == SplitMethod.singlePages &&
           !trimmed.contains('{page}') &&
           !trimmed.contains('{part}')) {
@@ -74,8 +86,10 @@ abstract final class NamingPolicy {
     Set<String> existingFilenames = const {},
   }) {
     final safeBase = sanitizeSegment(baseName);
-    final paddedPage = (pageNumber1Based ?? 1).toString().padLeft(padWidth, '0');
-    final paddedPart = (partNumber1Based ?? 1).toString().padLeft(padWidth, '0');
+    final paddedPage =
+        (pageNumber1Based ?? 1).toString().padLeft(padWidth, '0');
+    final paddedPart =
+        (partNumber1Based ?? 1).toString().padLeft(padWidth, '0');
 
     var stem = pattern
         .replaceAll('{name}', safeBase)
@@ -83,17 +97,35 @@ abstract final class NamingPolicy {
         .replaceAll('{part}', paddedPart);
     stem = sanitizeSegment(stem);
 
-    final ext = extensionWithDot.startsWith('.')
-        ? extensionWithDot
-        : '.$extensionWithDot';
-    if (stem.toLowerCase().endsWith(ext.toLowerCase())) {
+    final trimmedExt = extensionWithDot.trim();
+    final ext = trimmedExt.isEmpty
+        ? ''
+        : (trimmedExt.startsWith('.') ? trimmedExt : '.$trimmedExt');
+    if (ext.isNotEmpty && stem.toLowerCase().endsWith(ext.toLowerCase())) {
       stem = stem.substring(0, stem.length - ext.length);
     }
+    if (stem.isEmpty) {
+      stem = safeBase;
+    }
 
-    var candidate = '$stem$ext';
+    final existingLower =
+        existingFilenames.map((name) => name.toLowerCase()).toSet();
+    String fitCandidate(String suffixStr) {
+      final budget = (maxSegmentLength - ext.length - suffixStr.length)
+          .clamp(1, maxSegmentLength);
+      var boundedStem = stem.length > budget
+          ? stem.substring(0, budget).replaceAll(RegExp(r'[\s.]+$'), '')
+          : stem;
+      if (boundedStem.isEmpty || boundedStem.replaceAll('_', '').isEmpty) {
+        boundedStem = 'document';
+      }
+      return '$boundedStem$suffixStr$ext';
+    }
+
+    var candidate = fitCandidate('');
     var suffix = 1;
-    while (existingFilenames.contains(candidate)) {
-      candidate = '${stem}_$suffix$ext';
+    while (existingLower.contains(candidate.toLowerCase())) {
+      candidate = fitCandidate('_$suffix');
       suffix++;
     }
     return candidate;
@@ -146,11 +178,14 @@ abstract final class UriBoundaryValidator {
     String uriString, {
     required String ownFileProviderAuthority,
   }) {
-    final parsed = Uri.tryParse(uriString);
+    final parsed = Uri.tryParse(uriString.trim());
     if (parsed == null) {
       return false;
     }
     if (parsed.scheme.toLowerCase() != 'content') {
+      return false;
+    }
+    if (!parsed.hasAuthority || parsed.authority.trim().isEmpty) {
       return false;
     }
     if (parsed.authority.toLowerCase() ==

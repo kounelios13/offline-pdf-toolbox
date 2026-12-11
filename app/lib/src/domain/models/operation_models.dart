@@ -325,7 +325,7 @@ enum FailureCategory {
 /// Carries typed enum categories + localization keys/args rather than
 /// hardcoded adapter English prose. [diagnosticDetails] must remain free of
 /// passwords, SAF URIs, and user filenames.
-class OperationFailure {
+class OperationFailure implements Exception {
   const OperationFailure({
     required this.category,
     required this.whatHappenedKey,
